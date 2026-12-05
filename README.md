@@ -1,107 +1,150 @@
 # BudgetBuddy
 
-BudgetBuddy is a student-focused budgeting app built with React, FastAPI, and SQLAlchemy. The current build implements milestones 1–4: account setup, money tracking and budgets, savings goals and alerts, analytics and exports, plus deployment and automated checks.
+![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=222222)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
+![Database](https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 
-## What works
+**A student-focused budgeting app for tracking income, expenses, budgets, and savings goals.** BudgetBuddy combines a responsive React interface with a FastAPI backend, account-scoped data, monthly insights, downloadable reports, and optional SMTP email alerts.
 
-- Create an account and sign in with an expiring JWT session.
-- Store data per account in SQLite for local development. The SQLAlchemy models can also use PostgreSQL by changing `DATABASE_URL`.
-- Add, edit, search, filter, and delete income and expenses.
-- Categorize expenses and income using the categories from the brief.
-- Set, update, and remove monthly category budgets.
-- Review this month's income, spending, savings, remaining budget, and category totals on the dashboard.
-- Set a preferred display currency and an estimated monthly income in Settings.
-- Use the responsive dashboard, activity list, budget view, and sign-in screens on desktop or mobile.
-- Create and edit savings goals, add manual progress, and see 25%, 50%, 75%, and completion milestones. Goal progress is a tracker; it does not move money between accounts.
-- Get in-app alerts when a category budget reaches 80% or is exceeded, plus goal deadline reminders and report-ready notifications.
-- Review monthly income and spending trends, category totals, averages, and goal progress.
-- Generate downloadable monthly PDF or Excel reports and review report history.
-- Send SMTP email alerts after account, profile, income, expense, budget, savings-goal, progress, and report changes. The Settings page has a test-email action and password-change form.
-- Use the `/api/health` database check, PostgreSQL support, production secret guard, GitHub Actions checks, and Render/Vercel deployment configuration.
+## Contents
 
-## Project structure
+- [Features](#features)
+- [Technology](#technology)
+- [Run locally](#run-locally)
+- [Configuration](#configuration)
+- [Email notifications](#email-notifications)
+- [API overview](#api-overview)
+- [Testing and CI](#testing-and-ci)
+- [Deployment](#deployment)
+- [Project structure](#project-structure)
+- [Known limitations](#known-limitations)
+- [Contributing](#contributing)
+- [License](#license)
 
-```text
-BudgetBuddy/
-  backend/       FastAPI API, SQLAlchemy models, JWT authentication
-  frontend/      React + Vite user interface
-  .vscode/       Helpful VS Code tasks and workspace settings
+## Features
+
+- Register and sign in with expiring bearer-token sessions.
+- Track, edit, search, filter, and remove income and expense records.
+- Create monthly category budgets and see spending against each limit.
+- Review monthly totals, category breakdowns, and multi-month income and expense trends.
+- Set savings goals, add progress manually, and receive in-app milestone and deadline reminders.
+- Receive in-app budget alerts when spending reaches 80% of a category limit or exceeds it.
+- Export monthly summaries as PDF or Excel files and view report history.
+- Change the account password and send an SMTP test message from Settings.
+- Receive optional email notices for account, profile, financial-record, goal, and report changes.
+- Use SQLite for local development or PostgreSQL for a hosted database.
+- Use the included Render Blueprint, Vercel configuration, and GitHub Actions workflow as deployment and CI starting points.
+
+> Savings goals are manual trackers. BudgetBuddy does not move money between bank accounts.
+
+## Technology
+
+| Area | Tools |
+| --- | --- |
+| Frontend | React 18, Vite, Lucide |
+| Backend | Python, FastAPI, SQLAlchemy |
+| Database | SQLite by default; PostgreSQL supported |
+| Reports | ReportLab (PDF), openpyxl (Excel) |
+| Email | Python SMTP with STARTTLS or SSL |
+| Deployment examples | Render, Vercel |
+
+### Architecture
+
+```mermaid
+flowchart LR
+    Browser[React app] -->|HTTPS / JSON + bearer token| API[FastAPI]
+    API --> ORM[SQLAlchemy]
+    ORM --> DB[(SQLite or PostgreSQL)]
+    API --> PDF[PDF and XLSX reports]
+    API --> SMTP[Optional SMTP server]
 ```
 
-## Run it in VS Code on Windows
+## Run locally
 
-You need Python 3.10 or newer and Node.js 18 or newer. Python 3.13 and Node.js 22 are used by the included CI workflow.
+### Requirements
 
-1. Open the `BudgetBuddy` folder in VS Code.
-2. In a terminal, install and start the backend:
+- Python 3.10 or newer
+- Node.js 18 or newer and npm
+- Git (recommended)
 
-   ```powershell
-   cd backend
-   py -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install -r requirements-dev.txt
-   Copy-Item .env.example .env
-   python -m uvicorn app.main:app --reload --env-file .env
-   ```
+### Windows with VS Code
 
-   The API is at `http://localhost:8000`; interactive API documentation is at `http://localhost:8000/docs`. On the first run, the SQLite database is created at `backend/data/budgetbuddy.db`.
-
-3. Open a second VS Code terminal and start the frontend:
-
-   ```powershell
-   cd frontend
-   npm install
-   Copy-Item .env.example .env
-   npm run build
-   npm run preview -- --host 127.0.0.1
-   ```
-
-4. Open `http://localhost:4173` and create an account.
-
-To run the backend checks, use another terminal with the backend virtual environment active:
+Open the project root in VS Code. Start the backend in the first terminal:
 
 ```powershell
 cd backend
-python -m pytest -q tests
-python -m compileall -q app
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+python -m uvicorn app.main:app --reload --env-file .env
 ```
 
-When you are actively changing frontend code, you can use `npm run dev` for Vite's hot reload at `http://localhost:5173` instead of the build-and-preview commands above.
+If `.env` already exists, keep it and edit its settings instead of copying over it. The backend runs at `http://localhost:8000`; interactive API documentation is at `http://localhost:8000/docs`. On first startup, the default SQLite database is created at `backend/data/budgetbuddy.db`.
 
-If PowerShell blocks virtual environment activation, use `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in that terminal, then activate again.
+Start the frontend in a second terminal:
 
-## Run it on macOS or Linux
+```powershell
+cd frontend
+npm ci
+Copy-Item .env.example .env
+npm run dev
+```
 
-From the `BudgetBuddy` folder, use two terminals:
+Open the Vite URL printed in the terminal (normally `http://localhost:5173`) and create an account. If `frontend/.env` already exists, edit it instead of overwriting it.
+
+To check a production frontend build:
+
+```powershell
+npm run build
+```
+
+### macOS or Linux
+
+Run the backend and frontend in separate terminals from the project root.
 
 ```bash
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 cp .env.example .env
 python -m uvicorn app.main:app --reload --env-file .env
 ```
 
 ```bash
 cd frontend
-npm install
+npm ci
 cp .env.example .env
-npm run build
-npm run preview -- --host 127.0.0.1
+npm run dev
 ```
 
 ## Configuration
 
-The backend reads `DATABASE_URL`, `JWT_SECRET_KEY`, `JWT_EXPIRE_MINUTES`, `CORS_ORIGINS`, and `APP_ENV` from its `.env` file when started from the `backend` folder. SQLite is the default. PostgreSQL is supported through the included `psycopg[binary]` dependency; set `DATABASE_URL` to your provider's PostgreSQL URL. Render's `postgres://` and `postgresql://` forms are normalized automatically.
+The backend loads environment variables from `backend/.env` when started with `--env-file .env` from the `backend` directory. See [`backend/.env.example`](backend/.env.example). The frontend reads `VITE_API_URL` from `frontend/.env`; its local default is `http://localhost:8000/api`.
 
-The frontend reads `VITE_API_URL`; its local default is `http://localhost:8000/api`.
+| Variable | Purpose | Local default |
+| --- | --- | --- |
+| `DATABASE_URL` | SQLAlchemy database connection | `sqlite:///./data/budgetbuddy.db` |
+| `JWT_SECRET_KEY` | Signs authentication tokens | Development placeholder; replace for production |
+| `JWT_EXPIRE_MINUTES` | Token lifetime | `1440` |
+| `CORS_ORIGINS` | Comma-separated frontend origins permitted by the API | Local Vite and preview URLs |
+| `APP_ENV` | Enables production checks when set to `production` | `development` |
+| `VITE_API_URL` | Frontend API base URL | `http://localhost:8000/api` |
+| `SMTP_*` | Optional outgoing mail server configuration | Email disabled until configured |
 
-Replace the example JWT secret with a long private value before using a deployed environment. Production startup (`APP_ENV=production`) requires a private `JWT_SECRET_KEY` with at least 32 characters. Do not commit `.env` files or real secrets. Add the deployed frontend's exact origin to `CORS_ORIGINS`, for example `https://your-budgetbuddy.vercel.app`.
+For PostgreSQL, set `DATABASE_URL` to the connection URL provided by your database host. The backend accepts `postgres://` and `postgresql://` URLs and adapts them for the included psycopg driver.
 
-### SMTP email alerts
+Before production use:
 
-Copy the SMTP settings from `backend/.env.example` into `backend/.env` and enter the credentials from your mail provider. The default uses authenticated STARTTLS on port 587:
+- Set a private `JWT_SECRET_KEY` of at least 32 characters.
+- Set `CORS_ORIGINS` to the exact deployed frontend origin(s).
+- Keep `.env` files, passwords, app passwords, and database credentials out of Git.
+
+## Email notifications
+
+Email is optional for local development. To enable it, add your provider's SMTP values to `backend/.env`. The default setup uses authenticated STARTTLS on port 587:
 
 ```dotenv
 SMTP_HOST=smtp.your-provider.example
@@ -115,44 +158,105 @@ SMTP_USE_SSL=false
 SMTP_TIMEOUT_SECONDS=10
 ```
 
-For implicit SSL, commonly port 465, set `SMTP_USE_TLS=false` and `SMTP_USE_SSL=true`. Authenticated connections require encryption. Keep SMTP credentials private and use a provider app password/token where available. Restart the backend after changing its environment. Sign in, open **Settings → Email notifications**, and choose **Send test email**; a successful result confirms that this account can receive mail. The app sends account-change notices for registration, profile preference and password changes, and income, expense, budget, goal, contribution, and report changes. Delivery runs after the database commit. If the mail server is unavailable, the saved change still succeeds and the backend logs the delivery error. If SMTP is not configured, email is disabled and the test action explains which setting is missing.
+For implicit SSL, commonly port 465, use `SMTP_USE_TLS=false` and `SMTP_USE_SSL=true`. Authenticated SMTP requires encryption. Use a provider app password or mail token when available, and never put these values in frontend `VITE_*` variables.
 
-For deployment, add the same `SMTP_*` variables in the backend hosting provider's environment settings. Do not put mail credentials in the frontend's `VITE_*` variables.
+Restart the backend after editing its environment. Sign in, open **Settings → Email notifications**, and click **Send test email**. Account-change messages are sent after the related database change succeeds. If SMTP is not configured, email is skipped; if delivery fails, the saved account change still succeeds and the backend logs the error.
 
-## Milestone 4 deployment
+Email notices are sent for registration, profile preference changes, password changes, income and expense changes, budget changes, savings goal changes and contributions, and report generation.
 
-The project includes a Render Blueprint for the API and PostgreSQL database (`render.yaml`) and a Vercel SPA config (`frontend/vercel.json`). These files prepare the deployment; you still need to connect your own Git repository and hosting accounts.
+## API overview
 
-1. Push this project to a GitHub repository.
-2. In Render, create a Blueprint from that repository and apply `render.yaml`. Render will create the API service and PostgreSQL database. Set the API service's `CORS_ORIGINS` value to your Vercel site origin once it is known.
-3. In Vercel, import the same repository and set the project Root Directory to `frontend`. Add the environment variable `VITE_API_URL` with the Render API URL ending in `/api`, such as `https://budgetbuddy-api.onrender.com/api`, then deploy.
-4. Add the resulting Vercel site origin to the Render service's `CORS_ORIGINS` and redeploy the API. Check `https://<your-api-host>/api/health`; it should return `"status":"ok"` and `"database":"ok"`.
+Interactive OpenAPI documentation is available at `http://localhost:8000/docs` while the backend is running.
 
-The GitHub Actions workflow in `.github/workflows/ci.yml` runs backend compilation and tests plus the frontend production build for pushes and pull requests.
-
-## API map
-
-| Method | Endpoint | Purpose |
+| Method | Endpoint | Description |
 | --- | --- | --- |
-| `POST` | `/api/auth/register` | Create an account and return a JWT |
-| `POST` | `/api/auth/login` | Sign in and return a JWT |
-| `POST` | `/api/auth/change-password` | Change password using the current password |
-| `POST` | `/api/auth/test-email` | Send an SMTP test message to the signed-in account |
-| `GET` | `/api/auth/me` | Read the current account and profile |
-| `PUT` | `/api/profile` | Save monthly income estimate and currency |
-| `GET`, `POST`, `PUT`, `DELETE` | `/api/expenses` | Manage expenses (`?month=YYYY-MM` filters the list) |
-| `GET`, `POST`, `PUT`, `DELETE` | `/api/incomes` | Manage income entries (`?month=YYYY-MM` filters the list) |
-| `GET`, `POST`, `DELETE` | `/api/budgets` | List, save/update, or remove category budgets |
-| `GET` | `/api/summary?month=YYYY-MM` | Monthly totals and category spending |
+| `POST` | `/api/auth/register` | Create an account |
+| `POST` | `/api/auth/login` | Sign in |
+| `GET` | `/api/auth/me` | Read the signed-in account and profile |
+| `POST` | `/api/auth/change-password` | Change the password using the current password |
+| `POST` | `/api/auth/test-email` | Send an SMTP test message to the signed-in email |
+| `PUT` | `/api/profile` | Save monthly income estimate and display currency |
+| `GET`, `POST`, `PUT`, `DELETE` | `/api/expenses` | Manage expense records; list accepts `?month=YYYY-MM` |
+| `GET`, `POST`, `PUT`, `DELETE` | `/api/incomes` | Manage income records; list accepts `?month=YYYY-MM` |
+| `GET`, `POST`, `DELETE` | `/api/budgets` | List, save, or delete monthly category budgets |
+| `GET` | `/api/summary?month=YYYY-MM` | Read monthly totals and category totals |
 | `GET`, `POST`, `PUT`, `DELETE` | `/api/goals` | Manage savings goals |
-| `POST` | `/api/goals/{id}/contributions` | Add manual progress to a goal |
-| `GET`, `PATCH`, `POST` | `/api/notifications` | List alerts; mark one or all as read |
-| `GET` | `/api/analytics?months=6` | Monthly trends and spending mix |
-| `GET`, `POST` | `/api/reports` | Review generated reports or create PDF/XLSX exports |
-| `GET` | `/api/health` | Check that the API is available |
+| `POST` | `/api/goals/{id}/contributions` | Add manual progress to a savings goal |
+| `GET` | `/api/notifications` | Read in-app notifications and unread count |
+| `PATCH` | `/api/notifications/{id}/read` | Mark one notification as read |
+| `POST` | `/api/notifications/read-all` | Mark all notifications as read |
+| `GET` | `/api/analytics?months=6` | Read monthly trends and spending mix |
+| `GET` | `/api/reports` | List report history |
+| `POST` | `/api/reports/generate` | Generate a PDF or XLSX monthly report |
+| `GET` | `/api/health` | Check API and database availability |
 
-All user data endpoints require `Authorization: Bearer <token>`. The API scopes each record to the signed-in user.
+All user-data endpoints require `Authorization: Bearer <token>`. Records are scoped to the signed-in user.
 
-## Database tables
+## Testing and CI
 
-The database uses SQLAlchemy tables for users, profiles, incomes, expenses, budgets, savings goals, notifications, and report history. Tables are created on startup for a new database. For a long-lived production database, use a migration tool before making future schema changes.
+Install the backend development requirements, activate the backend virtual environment, then run:
+
+```bash
+cd backend
+python -m compileall -q app
+python -m pytest -q -p no:cacheprovider tests
+```
+
+Build the frontend with:
+
+```bash
+cd frontend
+npm ci
+npm run build
+```
+
+The workflow at [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs the backend compilation and tests plus the frontend production build on pushes and pull requests.
+
+## Deployment
+
+The repository includes a Render Blueprint in [`render.yaml`](render.yaml) for the API and PostgreSQL database, and [`frontend/vercel.json`](frontend/vercel.json) for the frontend SPA. These are deployment configurations; they do not publish the app until connected to your hosting accounts.
+
+1. Push the project to a GitHub repository.
+2. Create a Render Blueprint from the repository. Set the API service's `CORS_ORIGINS` to the Vercel site origin and add any required `SMTP_*` variables in the Render environment settings.
+3. Import the repository into Vercel with `frontend` as the Root Directory. Set `VITE_API_URL` to the Render API URL ending in `/api`.
+4. After deployment, check `https://<your-api-host>/api/health`; the response should report both the service and database as healthy.
+
+Do not commit production secrets or `.env` files. Use your hosting providers' secret/environment settings.
+
+## Project structure
+
+```text
+BudgetBuddy/
+├── .github/workflows/ci.yml   # GitHub Actions checks
+├── .vscode/                   # VS Code settings and tasks
+├── backend/
+│   ├── app/
+│   │   ├── routers/           # FastAPI route modules
+│   │   ├── email_service.py   # SMTP sender and account-change notices
+│   │   ├── models.py          # SQLAlchemy database models
+│   │   └── main.py            # FastAPI application
+│   ├── tests/                 # API and feature tests
+│   ├── .env.example
+│   └── requirements.txt
+├── frontend/
+│   ├── src/                   # React app and styles
+│   ├── .env.example
+│   └── vercel.json
+├── render.yaml
+└── README.md
+```
+
+## Known limitations
+
+- Savings goal progress is manual and is not synchronized with a bank account.
+- Email delivery uses FastAPI background tasks. Delivery failures are logged, but there is no persistent mail queue or automatic retry.
+- Reports are generated on request. The database stores report history, not the generated file itself.
+- SQLAlchemy creates missing tables at startup; schema migrations are not configured. Use a migration tool before evolving an established production database.
+
+## Contributing
+
+Contributions are welcome. For a change, create a focused branch, describe the behavior being changed, and include relevant tests. Before opening a pull request, run the backend tests and frontend build shown above. Avoid committing secrets, local databases, virtual environments, or generated build files.
+
+## License
+
+No `LICENSE` file is included yet. Until the project owner adds one, the repository does not grant an open-source license.
