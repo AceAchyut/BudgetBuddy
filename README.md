@@ -20,7 +20,7 @@
 - [Project structure](#project-structure)
 - [Known limitations](#known-limitations)
 - [Contributing](#contributing)
-- [License](#license)
+  
 
 ## Features
 
@@ -49,16 +49,6 @@
 | Email | Python SMTP with STARTTLS or SSL |
 | Deployment examples | Render, Vercel |
 
-### Architecture
-
-```mermaid
-flowchart LR
-    Browser[React app] -->|HTTPS / JSON + bearer token| API[FastAPI]
-    API --> ORM[SQLAlchemy]
-    ORM --> DB[(SQLite or PostgreSQL)]
-    API --> PDF[PDF and XLSX reports]
-    API --> SMTP[Optional SMTP server]
-```
 
 ## Run locally
 
@@ -257,6 +247,3 @@ BudgetBuddy/
 
 Contributions are welcome. For a change, create a focused branch, describe the behavior being changed, and include relevant tests. Before opening a pull request, run the backend tests and frontend build shown above. Avoid committing secrets, local databases, virtual environments, or generated build files.
 
-## License
-
-No `LICENSE` file is included yet. Until the project owner adds one, the repository does not grant an open-source license.
